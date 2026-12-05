@@ -1,0 +1,19 @@
+node_modules/
+dist/
+build/
+
+# secrets — never commit
+server/.env
+*.env.local
+
+# uploaded user files
+server/uploads/*
+!server/uploads/.gitkeep
+
+# logs
+*.log
+npm-debug.log*
+
+# OS junk
+.DS_Store
+Thumbs.db

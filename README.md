@@ -1,0 +1,199 @@
+# LifeOS
+
+A personal life-management system: one place for your day, your money, your job hunt, your documents and your habits — with an assistant that answers questions from your own records.
+
+Built to the project specification in `LifeOS_Project_Description_Node_Express.pdf`.
+
+---
+
+## What it does
+
+| # | Module | What you get |
+|---|--------|--------------|
+| 01 | **Daily Planner** | Tasks with priority, category, recurrence and due dates; a month calendar; events; automatic reminders |
+| 02 | **Habit Tracker** | Daily/weekly habits, a 12-week consistency grid, current and longest streaks |
+| 03 | **Money Manager** | Income/expense ledger, category donut, monthly budget bars, CSV import with a preview step, month-over-month comparison |
+| 04 | **Career Tracker** | Job-application pipeline by stage, interview scheduling, practice-log by topic |
+| 05 | **Document Vault** | Upload PDFs/images/Word/text with tags and folders, expiry countdown, search across extracted text |
+| 06 | **AI Assistant** | Answers about your tasks, money, career, documents and habits — with the records it used cited under every reply |
+
+Plus a dashboard that pulls all six together, and a settings page with data export and account deletion.
+
+---
+
+## Stack
+
+- **Frontend** — React 18, React Router 6, Vite 5. Hand-written CSS design system (no UI library, no chart library).
+- **Backend** — Node.js, Express 4, Mongoose 8, MongoDB.
+- **Auth** — JWT access token held in memory + refresh token in an `httpOnly` cookie. Passwords hashed with bcrypt.
+- **AI** — a deterministic rules engine that works with **zero API key**. An OpenAI-compatible LLM is an optional overlay.
+
+---
+
+## Requirements
+
+- Node.js 18+ (built and tested on 22.15)
+- MongoDB running locally on `mongodb://127.0.0.1:27017`
+  (or any MongoDB URI — see `server/.env`)
+
+---
+
+## Running it
+
+```bash
+# 1. install
+cd server && npm install
+cd ../client && npm install
+
+# 2. configure the API
+cd ../server
+cp .env.example .env      # then edit JWT secrets if you like the defaults are fine for local use
+
+# 3. seed demo data
+npm run seed
+
+# 4. start the API (terminal 1)
+npm run dev               # http://localhost:4000
+
+# 5. start the frontend (terminal 2)
+cd ../client
+npm run dev               # http://localhost:5173
+```
+
+Open **http://localhost:5173** and create an account, or sign in with one you've registered.
+
+To create a starter account from the terminal:
+
+```bash
+cd server
+node src/register.js your@email.com "Your Name" "your-password"
+```
+
+The frontend proxies `/api` to `http://localhost:4000`, so the browser only ever talks to port 5173.
+
+### One-command start
+
+From the project root:
+
+```bash
+npm install      # installs the root helper only
+npm start        # runs API + client together
+```
+
+---
+
+## Configuration
+
+`server/.env`:
+
+| Variable | Purpose |
+|----------|---------|
+| `PORT` | API port (default `4000`) |
+| `MONGODB_URI` | Mongo connection string (default `mongodb://127.0.0.1:27017/lifeos`) |
+| `JWT_SECRET` / `JWT_REFRESH_SECRET` | Token signing keys — **change these for anything beyond local use** |
+| `OPENAI_API_KEY` | Optional. Leave blank to use the built-in engine. |
+| `OPENAI_BASE_URL` / `OPENAI_MODEL` | Optional. Point at any OpenAI-compatible endpoint. |
+
+Nothing secret is ever sent to the browser. `JWT_SECRET` exists only on the server.
+
+---
+
+## How the AI assistant is kept honest
+
+The brief for this project was explicit that AI must use **only data the user has authorised**. That constraint is enforced in code, not just documented:
+
+1. **Consent gate** — `POST /api/assistant/message` refuses unless the user has `aiConsent` enabled.
+2. **Minimal context** — `server/src/services/context.js` assembles a narrow slice: open tasks, upcoming events, this week's transactions, active applications, recent documents, habits and budgets. Nothing else is ever eligible to leave the server.
+3. **Action gate** — the assistant may *suggest* a write, but `POST /api/assistant/action` returns `202 pendingConfirmation` until the user confirms. It cannot create, edit or delete anything on its own.
+4. **Citations** — every reply carries the records it used, so answers can be checked against the source.
+5. **Graceful degradation** — with no API key configured, the rules engine answers everything locally; the LLM path is optional.
+
+---
+
+## Project layout
+
+```
+LifeOs/
+├─ client/                       React frontend
+│  ├─ src/
+│  │  ├─ api/client.js           fetch wrapper, in-memory token, single-flight refresh
+│  │  ├─ components/             AppShell, Icon, ui primitives
+│  │  ├─ context/                Auth, Toast
+│  │  ├─ hooks/                  useFetch, useTheme
+│  │  ├─ lib/format.js           ₹ formatting, date keys, palettes
+│  │  ├─ pages/                  Dashboard, Planner, Habits, Money, Career, Vault, Assistant, Settings, Login, Register
+│  │  └─ styles/index.css        the whole design system
+│  └─ vite.config.js             dev server + /api proxy
+│
+├─ server/                       Express API
+│  ├─ src/
+│  │  ├─ config/                 env, db
+│  │  ├─ middleware/             auth, validation, error handling
+│  │  ├─ models/                 User, Planner, Finance, Career, Documents, Habits, Assistant
+│  │  ├─ modules/                one router per module + dashboard aggregation
+│  │  ├─ services/               context builder, LLM adapter
+│  │  ├─ utils/                  tokens, dates, http errors
+│  │  ├─ app.js / server.js
+│  │  └─ seed.js                 demo data
+│  └─ uploads/                   stored files (git-ignored)
+│
+└─ LifeOS_Project_Description_Node_Express.pdf
+```
+
+---
+
+## API surface
+
+All routes are under `/api`. Everything except auth and health requires `Authorization: Bearer <token>`.
+
+```
+POST   /auth/register            POST /auth/login       POST /auth/refresh
+POST   /auth/logout              GET  /auth/me          PATCH /auth/me
+GET    /auth/export              DELETE /auth/account
+
+GET    /tasks  /tasks/:id        POST /tasks            PUT  /tasks/:id
+PATCH  /tasks/:id/toggle         DELETE /tasks/:id
+GET/POST /categories             GET/POST/PUT/DELETE /events
+GET    /reminders
+
+GET    /transactions             POST /transactions     PUT/DELETE /transactions/:id
+GET    /budgets  PUT /budgets/:id
+GET    /finance/summary          GET /finance/week      GET /finance/monthly
+POST   /transactions/import      (CSV, with preview mode)
+
+GET    /applications             POST /applications     PUT/DELETE /applications/:id
+GET    /interviews               POST /interviews
+GET    /practice                 POST /practice
+
+GET    /documents                POST /documents        GET /documents/:id/download
+PUT/DELETE /documents/:id
+
+GET    /habits                   POST /habits           PUT/DELETE /habits/:id
+POST   /habits/:id/log           DELETE /habits/:id/log
+
+GET    /assistant/conversations  GET  /assistant/conversations/:id
+POST   /assistant/message        POST /assistant/action
+GET    /assistant/sources
+
+GET    /dashboard/summary        GET  /dashboard/activity
+GET    /health
+```
+
+---
+
+## Security notes
+
+- Every query is scoped to `req.userId` taken from the verified token — never from the request body or params. A second account is verified to see zero of the first account's records, and cross-user reads/writes return `404`.
+- Auth endpoints are rate-limited (30 requests / 10 min); the assistant is limited to 20 requests / min.
+- Uploads use a MIME allowlist and UUID filenames on disk; `.exe` and other types are rejected.
+- Request bodies are validated with Joi and unknown fields are stripped.
+- Access tokens live in memory only (never `localStorage`), so XSS cannot lift a long-lived credential. Refresh tokens are `httpOnly`.
+
+---
+
+## Notes and limits
+
+- Bank, email and calendar integrations are deliberately **not** included — the specification flags them as requiring supported APIs, user consent and additional security work.
+- OCR of scanned documents is not implemented; text search covers typed text, filenames and tags.
+- Reminders are stored and surfaced in the UI; there is no push-notification delivery channel.
+- The app is intended to run locally. For anything public, change the JWT secrets, serve over HTTPS and set `NODE_ENV=production`.
