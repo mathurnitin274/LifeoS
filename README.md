@@ -4,6 +4,20 @@ A personal life-management system: one place for your day, your money, your job 
 
 Built to the project specification in `LifeOS_Project_Description_Node_Express.pdf`.
 
+## 🔗 Live demo
+
+**https://campbell-relative-published-listing.trycloudflare.com**
+
+Sign in with the seeded demo account:
+
+| Email | Password |
+|-------|----------|
+| `demo@lifeos.app` | `lifeos123` |
+
+> The demo runs on a Cloudflare quick tunnel to a local instance, so it is only
+> available while that tunnel process is running. See **Deployment** below to
+> host it permanently.
+
 ---
 
 ## What it does
@@ -196,4 +210,57 @@ GET    /health
 - Bank, email and calendar integrations are deliberately **not** included — the specification flags them as requiring supported APIs, user consent and additional security work.
 - OCR of scanned documents is not implemented; text search covers typed text, filenames and tags.
 - Reminders are stored and surfaced in the UI; there is no push-notification delivery channel.
-- The app is intended to run locally. For anything public, change the JWT secrets, serve over HTTPS and set `NODE_ENV=production`.
+- Change the JWT secrets before exposing this publicly, and serve over HTTPS with `NODE_ENV=production`.
+
+---
+
+## Deployment
+
+The Express server can serve the built client itself, so the whole app deploys
+as **one service** — no separate static host, no CORS setup, and the browser's
+relative `/api` calls just work.
+
+### Build and run in production
+
+```bash
+npm run install:all
+npm run build                     # builds client/dist
+cd server && NODE_ENV=production npm start
+```
+
+The server then serves `client/dist` at `/` (with SPA fallback for deep links
+like `/planner`) and the API at `/api`.
+
+### Environment
+
+| Variable | Required | Notes |
+|----------|----------|-------|
+| `MONGODB_URI` | yes | e.g. a MongoDB Atlas connection string in the cloud |
+| `JWT_SECRET` | yes | **change from the default** |
+| `JWT_REFRESH_SECRET` | yes | **change from the default** |
+| `CLIENT_ORIGIN` | split deploys only | only needed when the client is on a different origin |
+| `COOKIE_SAMESITE` | no | defaults to `lax`; use `none` for split-origin deploys |
+| `COOKIE_SECURE` | no | defaults to `true` when `NODE_ENV=production` |
+| `OPENAI_API_KEY` | no | assistant falls back to the built-in rules engine when empty |
+
+### Hosting options
+
+Any host that runs a Node process with an outbound MongoDB connection works —
+Render, Railway, Fly.io, or a VPS. Point the start command at
+`server/src/server.js` after running `npm run build`, and set the variables
+above. Because assets are served by Express, **no** `public` output directory
+needs configuring.
+
+For a database, use MongoDB Atlas (the free tier is enough) and put its URI in
+`MONGODB_URI`.
+
+### Quick public link without a host
+
+```bash
+cd server && NODE_ENV=production PORT=4100 node src/server.js
+cloudflared tunnel --url http://localhost:4100
+```
+
+Cloudflare prints a `https://<random>.trycloudflare.com` URL that stays live
+while the tunnel runs. This is how the demo link above is served. The URL is
+ephemeral — for a permanent address, deploy to a host or use a named tunnel.

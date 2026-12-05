@@ -24,8 +24,10 @@ const REFRESH_COOKIE = 'lifeos_rt';
 export function setRefreshCookie(res, token) {
   res.cookie(REFRESH_COOKIE, token, {
     httpOnly: true,
-    sameSite: isProd ? 'none' : 'lax',
-    secure: isProd,
+    // Same-origin deployments work with 'lax'; only a split-origin setup
+    // needs 'none' (which also forces secure). Override via COOKIE_SAMESITE.
+    sameSite: process.env.COOKIE_SAMESITE || 'lax',
+    secure: process.env.COOKIE_SECURE ? process.env.COOKIE_SECURE === 'true' : isProd,
     path: '/api/auth',
     maxAge: 7 * 24 * 60 * 60 * 1000,
   });

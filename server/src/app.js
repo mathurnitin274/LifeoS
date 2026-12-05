@@ -3,6 +3,9 @@ import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import morgan from 'morgan';
 import rateLimit from 'express-rate-limit';
+import path from 'node:path';
+import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { env, isProd } from './config/env.js';
 import { dbState } from './config/db.js';
 import { errorHandler, notFoundHandler } from './middleware/error.js';
@@ -44,6 +47,22 @@ export function createApp() {
   app.use('/api', habitRoutes);
   app.use('/api/assistant', assistantRoutes);
   app.use('/api/dashboard', dashboardRoutes);
+
+  // In production the API also serves the built client, so one service
+  // hosts the whole app and the browser's relative /api calls just work.
+  if (isProd) {
+    const here = path.dirname(fileURLToPath(import.meta.url));
+    const clientDist = path.resolve(here, '../../client/dist');
+    if (fs.existsSync(path.join(clientDist, 'index.html'))) {
+      app.use(express.static(clientDist, { maxAge: '1y', index: false }));
+      app.get('*', (req, res, next) => {
+        if (req.path.startsWith('/api')) return next();
+        res.sendFile(path.join(clientDist, 'index.html'));
+      });
+    } else {
+      console.warn('[web] client/dist not found — API only. Run `npm run build` first.');
+    }
+  }
 
   app.use(notFoundHandler);
   app.use(errorHandler);
