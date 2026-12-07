@@ -11,7 +11,9 @@ export const env = {
   jwtRefreshSecret: process.env.JWT_REFRESH_SECRET || 'lifeos-dev-refresh-secret',
   accessTtl: process.env.ACCESS_TOKEN_TTL || '15m',
   refreshTtl: process.env.REFRESH_TOKEN_TTL || '7d',
-  clientOrigin: process.env.CLIENT_ORIGIN || 'http://localhost:5173',
+  // Same-origin deploys call /api on their own host; '*' lets any origin through
+  // CORS so a renamed Render/Vercel URL cannot lock the app out on first boot.
+  clientOrigin: process.env.CLIENT_ORIGIN || (process.env.NODE_ENV === 'production' ? '*' : 'http://localhost:5173'),
   uploadDir: path.resolve(here, '../../', process.env.UPLOAD_DIR || 'uploads'),
   maxUploadBytes: Number(process.env.MAX_UPLOAD_MB || 8) * 1024 * 1024,
   ai: {

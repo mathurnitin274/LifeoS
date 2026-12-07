@@ -13,6 +13,13 @@ await connectDB();
 
 const stale = await User.findOne({ email: DEMO.email });
 if (stale) {
+  if (process.env.SEED_RESET !== 'true') {
+    console.log('[seed] demo account already exists — nothing to do.');
+    console.log('[seed] set SEED_RESET=true to wipe and re-seed its demo data.');
+    await mongoose.disconnect();
+    process.exit(0);
+  }
+  console.log('[seed] SEED_RESET=true — wiping existing demo data');
   const uid = stale._id;
   await Promise.all([
     Task.deleteMany({ userId: uid }), Event.deleteMany({ userId: uid }), Transaction.deleteMany({ userId: uid }),

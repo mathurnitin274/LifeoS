@@ -27,7 +27,14 @@ export function createApp() {
   app.use(cookieParser());
   app.use(
     cors({
-      origin: isProd ? [env.clientOrigin] : true,
+      // Same-origin deploys never trigger CORS. When CLIENT_ORIGIN is unset we
+      // reflect the caller's origin instead of using '*', because credentials
+      // (the refresh cookie) are not allowed with a wildcard origin.
+      origin: isProd
+        ? (env.clientOrigin === '*'
+            ? (origin, cb) => cb(null, origin || true)  // reflect, never '*', so credentials work
+            : [env.clientOrigin])
+        : true,
       credentials: true,
     }),
   );
