@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { money, fmtDate, fmtTime, greeting, dueLabel, pct, CHART_PALETTE, relative } from '../lib/format.js';
 import Icon from '../components/Icon.jsx';
+import Orrery from '../components/Orrery.jsx';
 import { Pill, Skeleton, Empty, Bar } from '../components/ui.jsx';
 
 function StatCard({ label, value, sub, delta, deltaTone, icon }) {
@@ -116,7 +117,7 @@ export default function Dashboard() {
 
   return (
     <div className="page">
-      <div className="page-head">
+      <div className="page-head page-head--hero">
         <div className="page-head__text">
           <div className="eyebrow">The daily page</div>
           <h1>{greeting()}, {user?.name?.split(' ')[0]}.</h1>
@@ -125,14 +126,27 @@ export default function Dashboard() {
               ? `${openToday} task${openToday === 1 ? '' : 's'} still open today${s?.today?.taskCounts?.overdue ? `, ${s.today.taskCounts.overdue} overdue` : ''}. ${habitsTotal - habitsDone > 0 ? `${habitsTotal - habitsDone} habit${habitsTotal - habitsDone === 1 ? '' : 's'} left to log.` : 'All habits are logged.'}`
               : 'Nothing is due today. A good moment to pull work forward or review the week.'}
           </p>
+          <div className="page-head__actions hero__actions">
+            <Link className="btn" to="/planner">
+              <Icon name="ledger" size={13} /> Open planner
+            </Link>
+            <Link className="btn btn--accent" to="/assistant">
+              <Icon name="spark" size={13} /> Ask about today
+            </Link>
+          </div>
         </div>
-        <div className="page-head__actions">
-          <Link className="btn" to="/planner">
-            <Icon name="ledger" size={13} /> Open planner
-          </Link>
-          <Link className="btn btn--accent" to="/assistant">
-            <Icon name="spark" size={13} /> Ask about today
-          </Link>
+        <div className="hero__stage">
+          {s ? (
+            <Orrery
+              done={s?.today?.taskCounts?.done || 0}
+              total={(s?.today?.taskCounts?.done || 0) + (s?.today?.taskCounts?.open || 0)}
+              overdue={s?.today?.taskCounts?.overdue || 0}
+              habitsDone={habitsDone}
+              habitsTotal={habitsTotal}
+            />
+          ) : (
+            <div className="orrery orrery--loading" aria-hidden="true" />
+          )}
         </div>
       </div>
 

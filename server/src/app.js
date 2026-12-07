@@ -54,9 +54,13 @@ export function createApp() {
     const here = path.dirname(fileURLToPath(import.meta.url));
     const clientDist = path.resolve(here, '../../client/dist');
     if (fs.existsSync(path.join(clientDist, 'index.html'))) {
-      app.use(express.static(clientDist, { maxAge: '1y', index: false }));
+      // Content-hashed build assets are immutable and safe to cache for a year;
+      // index.html must never be cached or new deploys are never picked up.
+      app.use('/assets', express.static(path.join(clientDist, 'assets'), { maxAge: '1y', immutable: true }));
+      app.use(express.static(clientDist, { maxAge: 0, index: false }));
       app.get('*', (req, res, next) => {
         if (req.path.startsWith('/api')) return next();
+        res.set('Cache-Control', 'no-cache');
         res.sendFile(path.join(clientDist, 'index.html'));
       });
     } else {

@@ -4,6 +4,9 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useTheme } from '../hooks/useTheme.js';
 import { planner, dashboard } from '../api/client.js';
 import { initials, greeting, fmtDateFull } from '../lib/format.js';
+import { initTilt, destroyTilt } from '../lib/tilt.js';
+import { initCursor, destroyCursor } from '../lib/cursor.js';
+import ScrollProgress from './ScrollProgress.jsx';
 import Icon from './Icon.jsx';
 
 const NAV = [
@@ -39,6 +42,16 @@ export default function AppShell() {
   const location = useLocation();
   const [open, setOpen] = useState(false);
   const [badges, setBadges] = useState({ tasks: 0, reminders: 0 });
+
+  useEffect(() => {
+    initTilt();
+    return () => destroyTilt();
+  }, []);
+
+  useEffect(() => {
+    initCursor();
+    return () => destroyCursor();
+  }, []);
 
   useEffect(() => { setOpen(false); }, [location.pathname]);
 
@@ -116,6 +129,7 @@ export default function AppShell() {
       </aside>
 
       <div className="main">
+        <ScrollProgress />
         <header className="topbar">
           <button className="btn btn--ghost btn--icon rail-toggle" onClick={() => setOpen((o) => !o)} aria-label="Menu">
             <Icon name="menu" size={17} />
@@ -134,7 +148,9 @@ export default function AppShell() {
           </button>
         </header>
 
-        <Outlet />
+        <div className="route" key={location.pathname}>
+          <Outlet />
+        </div>
       </div>
     </div>
   );

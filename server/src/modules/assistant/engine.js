@@ -45,6 +45,23 @@ export function answer(question, ctx) {
     };
   }
 
+  if (has('task', 'tasks', 'todo', 'to-do', 'open items', 'open work', 'backlog')) {
+    if (!ctx.tasks.length) {
+      return { text: 'You have no open tasks — everything on the list is done.', sources: [], suggestedAction: null };
+    }
+    const byStatus = ctx.tasks.reduce((acc, t) => ({ ...acc, [t.status]: (acc[t.status] || 0) + 1 }), {});
+    const lines = [
+      `${ctx.tasks.length} open task${ctx.tasks.length === 1 ? '' : 's'} (${Object.entries(byStatus).map(([s, n]) => `${n} ${s}`).join(', ')}).`,
+      `Next up: ${ctx.tasks.slice(0, 6).map((t) => `${t.title}${t.dueAt ? ` — due ${shortDate(t.dueAt)}` : ''} (${t.priority})`).join('; ')}${ctx.tasks.length > 6 ? '…' : ''}.`,
+    ];
+    if (ctx.overdue.length) lines.push(`${ctx.overdue.length} of them are already overdue.`);
+    return {
+      text: lines.join(' '),
+      sources: ctx.tasks.slice(0, 6).map((t) => ({ label: t.title, kind: 'task', id: t.id })),
+      suggestedAction: null,
+    };
+  }
+
   if (has('overdue', 'late', 'missed')) {
     if (!ctx.overdue.length) return { text: 'No overdue tasks. Everything with a due date is on schedule.', sources: [], suggestedAction: null };
     const oldest = ctx.overdue[0];
@@ -100,7 +117,8 @@ export function answer(question, ctx) {
       text: soon.length
         ? `${soon.length} document${soon.length > 1 ? 's expire' : ' expires'} within 45 days: ${soon.map((d) => `${d.title} (${shortDate(d.expiryDate)})`).join(', ')}.`
         : `Nothing expires in the next 45 days. Closest is ${expiring[0].title} on ${shortDate(expiring[0].expiryDate)}.`,
-      sources: soon.slice(0, 5).map((d) => ({ label: d.title, kind: 'document', id: d.id })),
+      // Cite the records actually named in the answer, not just the soon-expiring subset.
+      sources: (soon.length ? soon : expiring).slice(0, 5).map((d) => ({ label: d.title, kind: 'document', id: d.id })),
       suggestedAction: null,
     };
   }

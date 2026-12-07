@@ -42,6 +42,16 @@ Plus a dashboard that pulls all six together, and a settings page with data expo
 - **Auth** — JWT access token held in memory + refresh token in an `httpOnly` cookie. Passwords hashed with bcrypt.
 - **AI** — a deterministic rules engine that works with **zero API key**. An OpenAI-compatible LLM is an optional overlay.
 
+### 3D and motion layer
+
+The UI is built as a physical, lit model rather than a flat sheet. `client/src/styles/depth.css` (loaded after the base design system) adds:
+
+- **Pointer tilt** on cards, stat tiles and task rows, with a light-following highlight and a layered paper edge so surfaces read as physical objects.
+- **The orrery** — the dashboard hero's CSS 3D orbital rings around a lit core, with two floating index cards at different depths and pointer parallax.
+- **Transitions** — staggered 3D page entrances, a 3D modal dolly, button light sweeps, checkbox pop and hover lifts.
+
+The tilt is disabled automatically on touch devices and under `prefers-reduced-motion`.
+
 ---
 
 ## Requirements
@@ -75,6 +85,14 @@ npm run dev               # http://localhost:5173
 ```
 
 Open **http://localhost:5173** and create an account, or sign in with one you've registered.
+
+The seeded demo account works immediately (no registration needed):
+
+| Email | Password |
+|-------|----------|
+| `demo@lifeos.app` | `lifeos123` |
+
+If the database is empty, run `npm run seed` from the project root first.
 
 To create a starter account from the terminal:
 
@@ -136,7 +154,8 @@ LifeOs/
 │  │  ├─ hooks/                  useFetch, useTheme
 │  │  ├─ lib/format.js           ₹ formatting, date keys, palettes
 │  │  ├─ pages/                  Dashboard, Planner, Habits, Money, Career, Vault, Assistant, Settings, Login, Register
-│  │  └─ styles/index.css        the whole design system
+│  │  └─ styles/index.css        the base design system
+│  │     └─ depth.css            3D depth, lighting and motion layer
 │  └─ vite.config.js             dev server + /api proxy
 │
 ├─ server/                       Express API
@@ -172,7 +191,7 @@ GET    /reminders
 
 GET    /transactions             POST /transactions     PUT/DELETE /transactions/:id
 GET    /budgets  PUT /budgets/:id
-GET    /finance/summary          GET /finance/week      GET /finance/monthly
+GET    /finance/reports/monthly    GET /finance/reports/week
 POST   /transactions/import      (CSV, with preview mode)
 
 GET    /applications             POST /applications     PUT/DELETE /applications/:id
@@ -219,6 +238,31 @@ GET    /health
 The Express server can serve the built client itself, so the whole app deploys
 as **one service** — no separate static host, no CORS setup, and the browser's
 relative `/api` calls just work.
+
+#### Permanent hosting (Render, free tier)
+
+The repo ships a `render.yaml` blueprint, so this is the whole setup:
+
+1. Push to `main` (already public: `github.com/mathurnitin274/LifeoS`).
+2. In Render: **New → Blueprint**, pick the `LifeoS` repo, apply.
+3. Set `MONGODB_URI` to a **MongoDB Atlas** free-tier connection string
+   (allow `0.0.0.0/0` in Atlas *Network Access*), and set `CLIENT_ORIGIN`
+   to the Render URL once your service name is known.
+4. One-time seed of the demo account:
+   `MONGODB_URI="<atlas-uri>" npm run seed`.
+
+Render builds with `npm run install:all && npm run build` and starts with
+`npm --prefix server start`; `/api/health` is the health check. `JWT_SECRET`
+and `JWT_REFRESH_SECRET` are generated per service by the blueprint.
+
+A `Dockerfile` is included for any other container host (Fly.io, Railway,
+a VPS). Uploaded documents live in `server/uploads` — attach a persistent
+volume there so they survive redeploys.
+
+#### Storing uploads
+
+The free-tier filesystem is ephemeral. Documents uploaded through the vault
+will be lost on redeploy unless `server/uploads` is on a mounted disk.
 
 ### Build and run in production
 

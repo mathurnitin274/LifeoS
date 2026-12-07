@@ -1,0 +1,771 @@
+/* ============================================================
+   LifeOS — Depth layer
+   Loaded after the base design system. Turns the flat ledger into
+   a physical model: surfaces catch the light, cards thicken at the
+   edge and tilt under the pointer, pages arrive in one 3D motion,
+   and the dashboard opens into an orrery.
+
+   The base tokens (--paper, --ink, --pine, shadows, radii) are the
+   source of truth; this file only adds depth, light and motion.
+   ============================================================ */
+
+/* ---------------------------------------------------------- 1. objects */
+
+.card,
+.stat,
+.task {
+  transform: perspective(1200px)
+    rotateX(var(--rx, 0deg))
+    rotateY(var(--ry, 0deg))
+    translateZ(var(--lz, 0px));
+}
+
+@media (hover: hover) {
+  .card:hover,
+  .stat:hover,
+  .task:hover {
+    will-change: transform;
+  }
+}
+
+.card {
+  position: relative;
+  background-color: var(--card);
+  background-image:
+    radial-gradient(420px circle at var(--mx, 50%) var(--my, 30%),
+      color-mix(in srgb, var(--pine) 12%, transparent), transparent 64%),
+    radial-gradient(520px circle at 114% 118%,
+      color-mix(in srgb, var(--pine) 8%, transparent), transparent 58%);
+  box-shadow:
+    /* lit top edge + shaded underside = bevel, not just a drop shadow */
+    inset 0 1px 0 rgba(255, 255, 255, .92),
+    inset 0 -1px 0 color-mix(in srgb, var(--ink) 5%, transparent),
+    /* stacked sheet thickness */
+    0 1px 0 0 color-mix(in srgb, var(--ink) 13%, transparent),
+    0 2px 0 0 color-mix(in srgb, var(--ink) 8%, transparent),
+    0 3px 0 0 color-mix(in srgb, var(--ink) 5.5%, transparent),
+    0 4px 0 0 color-mix(in srgb, var(--ink) 3.5%, transparent),
+    var(--shadow-sm);
+  transition:
+    box-shadow .35s cubic-bezier(.2, .8, .2, 1),
+    border-color .3s ease,
+    background-color .3s ease;
+}
+
+.card:hover {
+  border-color: color-mix(in srgb, var(--ink) 20%, var(--rule));
+}
+
+.stat {
+  background-color: var(--card);
+  background-image:
+    radial-gradient(420px circle at var(--mx, 50%) var(--my, 30%),
+      color-mix(in srgb, var(--pine) 12%, transparent), transparent 64%),
+    radial-gradient(520px circle at 114% 118%,
+      color-mix(in srgb, var(--pine) 8%, transparent), transparent 58%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .92),
+    inset 0 -1px 0 color-mix(in srgb, var(--ink) 5%, transparent),
+    0 1px 0 0 color-mix(in srgb, var(--ink) 13%, transparent),
+    0 2px 0 0 color-mix(in srgb, var(--ink) 8%, transparent),
+    0 3px 0 0 color-mix(in srgb, var(--ink) 5.5%, transparent),
+    0 4px 0 0 color-mix(in srgb, var(--ink) 3.5%, transparent),
+    var(--shadow-sm);
+}
+
+/* rows are smaller objects — less tilt, same light */
+.task {
+  --rx: 0deg;
+  --ry: 0deg;
+  transform: perspective(900px)
+    rotateX(var(--rx, 0deg))
+    rotateY(var(--ry, 0deg))
+    translateZ(var(--lz, 0px));
+  transition: box-shadow .3s ease, background-color .2s ease;
+}
+
+html[data-theme="dark"] .card,
+html[data-theme="dark"] .stat {
+  background-image:
+    radial-gradient(420px circle at var(--mx, 50%) var(--my, 30%),
+      rgba(255, 255, 255, .055), transparent 64%),
+    radial-gradient(520px circle at 114% 118%,
+      rgba(224, 161, 115, .055), transparent 58%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .07),
+    inset 0 -1px 0 rgba(0, 0, 0, .45),
+    0 1px 0 0 rgba(255, 255, 255, .045),
+    0 2px 0 0 rgba(0, 0, 0, .32),
+    0 3px 0 0 rgba(0, 0, 0, .2),
+    0 4px 0 0 rgba(0, 0, 0, .12),
+    var(--shadow-sm);
+}
+
+/* the card--nick tint used a background-image; restore it under the gloss */
+.card--nick {
+  background-image:
+    linear-gradient(180deg, color-mix(in srgb, var(--pine) 5%, var(--card)) 0%, var(--card) 52%),
+    radial-gradient(420px circle at var(--mx, 50%) var(--my, 30%),
+      color-mix(in srgb, var(--pine) 12%, transparent), transparent 64%);
+}
+
+/* --------------------------------------------------------- 2. buttons */
+
+.btn {
+  position: relative;
+  overflow: hidden;
+}
+
+/* a soft specular pass travels across solid buttons on hover */
+.btn--primary::after,
+.btn--accent::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, .34) 50%, transparent 65%);
+  transform: translateX(-130%);
+  transition: transform .6s cubic-bezier(.2, .8, .2, 1);
+  pointer-events: none;
+}
+
+.btn--primary:hover::after,
+.btn--accent:hover::after {
+  transform: translateX(130%);
+}
+
+.btn:active {
+  transform: translateY(1.5px) scale(.992);
+  transition-duration: .06s;
+}
+
+/* --------------------------------------------------------- 3. nav */
+
+.navlink {
+  transition: background .18s ease, color .18s ease, transform .22s cubic-bezier(.2, .8, .2, 1);
+}
+
+.navlink:hover {
+  transform: translateX(2px);
+}
+
+.navlink:active {
+  transform: translateX(1px) scale(.995);
+}
+
+.navlink.active {
+  transform: translateX(2px);
+}
+
+/* --------------------------------------------------------- 4. details */
+
+.task__check svg {
+  transition: transform .3s cubic-bezier(.2, .9, .3, 1.5);
+}
+
+.task__check:active {
+  transform: scale(.86);
+}
+
+.task__check.on svg {
+  animation: check-in .38s cubic-bezier(.2, .9, .3, 1.4);
+}
+
+@keyframes check-in {
+  0% { transform: scale(.35) rotate(-45deg); }
+  60% { transform: scale(1.22) rotate(7deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+
+.drop {
+  transition: border-color .18s, background .18s, transform .25s cubic-bezier(.2, .8, .2, 1), box-shadow .25s;
+}
+
+.drop:hover,
+.drop.over {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.seg button.on {
+  transform: translateY(-1px);
+}
+
+/* --------------------------------------------------------- 5. route transition */
+
+/* The page slot itself carries the 3D arrival; its children stagger in
+   like pages being laid out on a desk. */
+.route {
+  perspective: 1400px;
+  width: 100%;
+}
+
+.route > .page {
+  animation: none;
+}
+
+.route > .page > * {
+  animation: rise-in .62s cubic-bezier(.16, .84, .3, 1) backwards;
+  animation-delay: calc(var(--i, 0) * 46ms + 30ms);
+  will-change: opacity, transform;
+}
+
+.route > .page > *:nth-child(1) { --i: 0; }
+.route > .page > *:nth-child(2) { --i: 1; }
+.route > .page > *:nth-child(3) { --i: 2; }
+.route > .page > *:nth-child(4) { --i: 3; }
+.route > .page > *:nth-child(5) { --i: 4; }
+.route > .page > *:nth-child(6) { --i: 5; }
+.route > .page > *:nth-child(7) { --i: 6; }
+.route > .page > *:nth-child(8) { --i: 7; }
+.route > .page > *:nth-child(9) { --i: 8; }
+.route > .page > *:nth-child(10) { --i: 9; }
+.route > .page > *:nth-child(n + 11) { --i: 10; }
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: perspective(1200px) rotateX(10deg) translateY(20px) scale(.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.auth {
+  animation: auth-in .55s cubic-bezier(.2, .8, .2, 1) both;
+}
+
+@keyframes auth-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* modal: a slow dolly out from under the camera */
+.modal {
+  animation: modal-in .34s cubic-bezier(.16, .84, .3, 1) both;
+}
+
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: perspective(900px) rotateX(18deg) translateY(26px) scale(.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* --------------------------------------------------------- 6. orrery */
+
+.hero__stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  justify-self: stretch;
+  min-height: 400px;
+  perspective: 1400px;
+  overflow: clip;
+}
+
+.orrery {
+  position: relative;
+  justify-self: center;
+  width: 100%;
+  max-width: 360px;
+  aspect-ratio: 1 / 1;
+  perspective: 1400px;
+  perspective-origin: 50% 42%;
+}
+
+.orrery__glow {
+  position: absolute;
+  inset: 15%;
+  border-radius: 50%;
+  background: radial-gradient(circle,
+    color-mix(in srgb, var(--pine) 26%, transparent),
+    transparent 68%);
+  filter: blur(14px);
+  opacity: .85;
+}
+
+.orrery__halo {
+  position: absolute;
+  inset: 2%;
+  border-radius: 50%;
+  background: radial-gradient(circle,
+    color-mix(in srgb, var(--pine) 30%, transparent) 0%,
+    color-mix(in srgb, var(--pine) 14%, transparent) 42%,
+    transparent 70%);
+  filter: blur(26px);
+  opacity: 1;
+}
+
+.orrery__rings {
+  position: absolute;
+  inset: 3%;
+  transform-style: preserve-3d;
+  transform: rotateX(calc(-7deg + var(--ry, 0deg))) rotateY(calc(-12deg + var(--rx, 0deg)));
+  transition: transform .55s cubic-bezier(.2, .7, .2, 1);
+  will-change: transform;
+}
+
+.ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 4px solid color-mix(in srgb, var(--ink) 34%, transparent);
+  transform-style: preserve-3d;
+}
+
+.ring--a { transform: rotateX(64deg) rotateZ(0deg); }
+.ring--b {
+  transform: rotateX(73deg) rotateZ(115deg);
+  border-color: color-mix(in srgb, var(--pine) 58%, transparent);
+}
+.ring--c {
+  transform: rotateX(58deg) rotateZ(-140deg);
+  border-color: color-mix(in srgb, var(--slate) 54%, transparent);
+}
+
+.ring__spin {
+  position: absolute;
+  inset: 0;
+  animation: orrery-orbit 24s linear infinite;
+}
+
+.ring--b .ring__spin { animation-duration: 34s; animation-direction: reverse; }
+.ring--c .ring__spin { animation-duration: 18s; }
+
+@keyframes orrery-orbit {
+  to { transform: rotateZ(360deg); }
+}
+
+.ring__sat {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 9px;
+  height: 9px;
+  margin: -4.5px 0 0 -4.5px;
+  border-radius: 50%;
+  background: var(--card);
+  border: 1.5px solid var(--pine);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--pine) 14%, transparent),
+    0 0 18px color-mix(in srgb, var(--pine) 55%, transparent);
+}
+
+.ring__sat--gold {
+  background: var(--ochre-soft);
+  border-color: var(--ochre);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--ochre) 16%, transparent),
+    0 0 16px color-mix(in srgb, var(--ochre) 55%, transparent);
+}
+
+.ring__sat--blue {
+  background: var(--slate-soft);
+  border-color: var(--slate);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--slate) 16%, transparent),
+    0 0 16px color-mix(in srgb, var(--slate) 50%, transparent);
+}
+
+.orrery__core {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 36%;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  transform: translateZ(48px);
+  background:
+    radial-gradient(circle at 33% 27%, #fffdf9 0%, #f6e9dd 16%,
+      color-mix(in srgb, var(--pine) 52%, #f6e9dd) 46%,
+      color-mix(in srgb, var(--pine) 82%, #241209) 100%);
+  box-shadow:
+    0 0 120px -22px color-mix(in srgb, var(--pine) 75%, transparent),
+    0 24px 44px -22px color-mix(in srgb, var(--pine) 70%, transparent),
+    0 2px 0 0 color-mix(in srgb, var(--ink) 10%, transparent),
+    inset -10px -14px 26px rgba(20, 17, 14, .28),
+    inset 6px 8px 16px rgba(255, 255, 255, .55);
+}
+
+.orrery__core > span {
+  position: absolute;
+  top: 17%;
+  left: 21%;
+  width: 30%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, .95), rgba(255, 255, 255, 0) 70%);
+  filter: blur(1px);
+}
+
+/* floating index cards, sitting at different depths */
+.ore-card {
+  position: absolute;
+  width: 148px;
+  padding: 11px 12px 12px;
+  background: var(--card);
+  border: 1px solid var(--rule);
+  border-radius: 13px;
+  box-shadow:
+    0 26px 40px -30px rgba(20, 17, 14, .6),
+    0 2px 0 0 color-mix(in srgb, var(--ink) 8%, transparent);
+  transform-style: preserve-3d;
+}
+
+.ore-card--a {
+  top: 5%;
+  left: 0;
+  transform: translateZ(72px) rotate(-7deg);
+}
+
+.ore-card--b {
+  right: 0;
+  bottom: 6%;
+  transform: translateZ(96px) rotate(6deg);
+}
+
+.ore-card__inner {
+  animation: card-float 6.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+.ore-card--b .ore-card__inner {
+  animation-delay: -3.2s;
+  animation-duration: 7.5s;
+}
+
+@keyframes card-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-7px); }
+}
+
+.ore-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ore-card__label {
+  font-size: 9.5px;
+  font-weight: 660;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.ore-card__icon {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--pine-soft);
+  color: var(--pine);
+}
+
+.ore-card__value {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  margin-top: 7px;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -.03em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.ore-card__value small {
+  font-size: 11.5px;
+  font-weight: 550;
+  color: var(--ink-3);
+  letter-spacing: 0;
+}
+
+.ore-card__bar {
+  height: 4px;
+  margin-top: 9px;
+  border-radius: 99px;
+  overflow: hidden;
+  background: var(--paper-3);
+}
+
+.ore-card__bar b {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--pine), color-mix(in srgb, var(--pine) 55%, var(--ochre)));
+  transition: width .6s cubic-bezier(.2, .8, .2, 1);
+}
+
+.ore-card__foot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 10.5px;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+
+.ore-card__foot .dot {
+  width: 3px;
+  height: 3px;
+  flex: none;
+}
+
+.ore-card--b .ore-card__icon {
+  background: var(--ochre-soft);
+  color: var(--ochre);
+}
+
+/* loading placeholder keeps the hero from jumping */
+.orrery--loading {
+  background: radial-gradient(circle at 50% 42%, var(--paper-3), transparent 62%);
+  animation: shimmer 1.6s linear infinite;
+}
+
+/* page hero (dashboard only) */
+.page-head--hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(340px, 400px);
+  gap: 18px 32px;
+  align-items: center;
+  padding-bottom: 26px;
+}
+
+.page-head--hero .page-head__text { min-width: 0; }
+
+.hero__actions {
+  margin-top: 20px;
+}
+
+.hero__stage { justify-self: stretch; }
+
+/* --------------------------------------------------------- 7. cursor, progress, rim light */
+
+.cursor-dot,
+.cursor-ring {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 9999;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform;
+}
+
+.cursor-dot {
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  background: var(--pine);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--pine) 55%, transparent);
+  transition: opacity .18s ease, background .2s ease;
+}
+
+.cursor-ring {
+  width: 34px;
+  height: 34px;
+  margin: -17px 0 0 -17px;
+  border: 1px solid color-mix(in srgb, var(--pine) 55%, transparent);
+  transition: opacity .18s ease, width .25s cubic-bezier(.2, .8, .2, 1),
+    height .25s cubic-bezier(.2, .8, .2, 1), margin .25s cubic-bezier(.2, .8, .2, 1),
+    background .25s ease, border-color .25s ease;
+}
+
+.cursor-dot.is-visible,
+.cursor-ring.is-visible {
+  opacity: 1;
+}
+
+.cursor-ring.is-hover {
+  width: 54px;
+  height: 54px;
+  margin: -27px 0 0 -27px;
+  background: color-mix(in srgb, var(--pine) 10%, transparent);
+  border-color: var(--pine);
+}
+
+.cursor-dot.is-hover {
+  background: var(--ink);
+}
+
+.cursor-ring.is-down {
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+}
+
+.cursor-dot.is-text,
+.cursor-ring.is-text {
+  opacity: 0 !important;
+}
+
+html.cursor-ready,
+html.cursor-ready a,
+html.cursor-ready button,
+html.cursor-ready [role="button"] {
+  cursor: none;
+}
+
+html.cursor-ready input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+html.cursor-ready textarea,
+html.cursor-ready select {
+  cursor: text;
+}
+
+.scroll-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 300;
+  pointer-events: none;
+  transform: scale3d(0, 1, 1);
+  transform-origin: 0 50%;
+  background: linear-gradient(90deg, var(--pine), color-mix(in srgb, var(--ochre) 70%, var(--pine)));
+  box-shadow: 0 0 12px color-mix(in srgb, var(--pine) 40%, transparent);
+  opacity: .9;
+}
+
+/* pointer-following rim light on cards */
+.card::before,
+.stat::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  padding: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 40%),
+    color-mix(in srgb, var(--pine) 50%, transparent), transparent 70%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  transition: opacity .3s ease;
+}
+
+.card:hover::before,
+.stat:hover::before {
+  opacity: .85;
+}
+
+/* tick confirmation */
+.task__check {
+  position: relative;
+}
+
+.task__check.on::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border: 1.5px solid color-mix(in srgb, var(--pine) 70%, transparent);
+  border-radius: 50%;
+  pointer-events: none;
+  animation: tick-burst .55s ease-out forwards;
+}
+
+@keyframes tick-burst {
+  0% { transform: scale(.3); opacity: .9; }
+  100% { transform: scale(3.2); opacity: 0; }
+}
+
+/* the orrery settles a little closer when the pointer is near */
+.orrery {
+  transition: transform .45s cubic-bezier(.2, .8, .2, 1);
+}
+
+.orrery:hover {
+  transform: scale(1.015);
+}
+
+/* grid children cascade instead of arriving as one slab */
+.route > .page > .grid {
+  --i: 0;
+  animation: none;
+  will-change: auto;
+}
+
+.route > .page > .grid > * {
+  animation: rise-in .55s cubic-bezier(.16, .84, .3, 1) backwards;
+  animation-delay: calc(140ms + var(--i, 0) * 55ms);
+}
+
+.route > .page > .grid > *:nth-child(1) { --i: 0; }
+.route > .page > .grid > *:nth-child(2) { --i: 1; }
+.route > .page > .grid > *:nth-child(3) { --i: 2; }
+.route > .page > .grid > *:nth-child(4) { --i: 3; }
+.route > .page > .grid > *:nth-child(5) { --i: 4; }
+.route > .page > .grid > *:nth-child(6) { --i: 5; }
+.route > .page > .grid > *:nth-child(7) { --i: 6; }
+.route > .page > .grid > *:nth-child(8) { --i: 7; }
+.route > .page > .grid > *:nth-child(9) { --i: 8; }
+.route > .page > .grid > *:nth-child(10) { --i: 9; }
+.route > .page > .grid > *:nth-child(n + 11) { --i: 10; }
+
+/* --------------------------------------------------------- 8. responsive */
+
+@media (max-width: 1180px) {
+  .ore-card { width: 144px; }
+  .page-head--hero {
+    grid-template-columns: minmax(0, 1fr) minmax(240px, 300px);
+    gap: 12px 24px;
+  }
+}
+
+@media (max-width: 900px) {
+  .page-head--hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .hero__stage {
+    display: none;
+  }
+  .page-head--hero {
+    padding-bottom: 18px;
+  }
+}
+
+@media (hover: none) {
+  .card,
+  .stat,
+  .task {
+    transform: none !important;
+    will-change: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orrery__rings,
+  .ring__spin,
+  .ore-card__inner,
+  .orrery__glow {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .scroll-progress { display: none; }
+  .task__check.on::after { animation: none; }
+  .route > .page > *,
+  .route > .page > .grid > * { animation: none !important; }
+  .orrery { transition: none; }
+  .cursor-dot,
+  .cursor-ring { transition: none; }
+}

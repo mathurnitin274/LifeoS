@@ -34,7 +34,14 @@ export function setRefreshCookie(res, token) {
 }
 
 export function clearRefreshCookie(res) {
-  res.clearCookie(REFRESH_COOKIE, { path: '/api/auth' });
+  // Attributes must match setRefreshCookie exactly, or browsers keep the old
+  // cookie and logout appears not to work.
+  res.clearCookie(REFRESH_COOKIE, {
+    httpOnly: true,
+    sameSite: process.env.COOKIE_SAMESITE || 'lax',
+    secure: process.env.COOKIE_SECURE ? process.env.COOKIE_SECURE === 'true' : isProd,
+    path: '/api/auth',
+  });
 }
 
 export const refreshCookieName = REFRESH_COOKIE;

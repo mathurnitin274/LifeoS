@@ -5,6 +5,7 @@ export default defineConfig({
   plugins: [react()],
   server: {
     port: 5173,
+    allowedHosts: ['were-touched-jackets-quotes.trycloudflare.com'],
     proxy: {
       '/api': {
         target: 'http://localhost:4000',
